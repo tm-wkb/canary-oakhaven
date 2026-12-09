@@ -1,0 +1,101 @@
+# Oakhaven: build this fork's server image and publish it to the fork's own
+# GitHub package registry (ghcr.io/tm-wkb/canary-oakhaven).
+#
+# Runs on every push to an oakhaven/* branch (or by hand from the Actions tab).
+# The tag is the branch name after "oakhaven/": oakhaven/base -> :base,
+# oakhaven/bot-session -> :bot-session, plus :<tag>-<short sha> for each build.
+#
+# oakhaven/base is upstream Canary at the commit Oakhaven and Terra already
+# run (666a60f6), unchanged except for this file, so its image should behave
+# exactly like ghcr.io/opentibiabr/canary at that commit.
+name: Oakhaven image
+
+on:
+  push:
+    branches: ["oakhaven/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: oakhaven-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10  # v6
+        with:
+          persist-credentials: false
+
+      - name: Work out names
+        id: names
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#oakhaven/}"
+          tag="${tag//\//-}"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "short=${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ github.token }}
+
+      # The first build compiles every vcpkg dependency (can take 1-2 hours);
+      # the fork's own package feed caches them, so later builds are much faster.
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile.x86
+          load: true
+          push: false
+          build-args: |
+            VCPKG_FEED_URL=https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+            VCPKG_FEED_USERNAME=${{ github.repository_owner }}
+            VCPKG_BINARY_CACHE_MODE=readwrite
+          secrets: |
+            github_token=${{ github.token }}
+          tags: ${{ steps.names.outputs.image }}:${{ steps.names.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max,ignore-error=true
+
+      - name: Check the image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${{ steps.names.outputs.image }}:${{ steps.names.outputs.tag }}"
+          docker run --rm --entrypoint /bin/sh "$image" -lc '
+            test -x /bin/canary && test -x /canary/start.sh &&
+            test -f /canary/schema.sql && test -f /canary/config.lua &&
+            test -d /canary/data && test -d /canary/data-canary'
+          echo "Image OK: $image"
+
+      - name: Publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${{ steps.names.outputs.image }}"
+          tag="${{ steps.names.outputs.tag }}"
+          docker tag "$image:$tag" "$image:$tag-${{ steps.names.outputs.short }}"
+          docker push "$image:$tag"
+          docker push "$image:$tag-${{ steps.names.outputs.short }}"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$image:$tag")"
+          {
+            echo "### Oakhaven image published"
+            echo ""
+            echo "- Tag: \`$image:$tag\` and \`$image:$tag-${{ steps.names.outputs.short }}\`"
+            echo "- Pinned (use this in oakhaven's infra/.env): \`$digest\`"
+          } >> "$GITHUB_STEP_SUMMARY"
