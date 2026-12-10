@@ -1399,6 +1399,21 @@ std::shared_ptr<KV> Player::kv() const {
 	return g_kv().scoped("player")->scoped(fmt::format("{}", getGUID()));
 }
 
+void Player::onCreatureSay(const std::shared_ptr<Creature> &creature, SpeakClasses type, const std::string &text) {
+	Creature::onCreatureSay(creature, type, text);
+	// Oakhaven: only AI adventurers listen, only to other players speaking out loud.
+	if (!oakhavenBot || !creature || creature.get() == this || !creature->getPlayer()) {
+		return;
+	}
+	if (type != TALKTYPE_SAY && type != TALKTYPE_WHISPER && type != TALKTYPE_YELL) {
+		return;
+	}
+	if (oakhavenHeard.size() >= 20) {
+		oakhavenHeard.pop_front();
+	}
+	oakhavenHeard.push_back({ creature->getName(), text.substr(0, 255), static_cast<uint8_t>(type) });
+}
+
 bool Player::canSee(const Position &pos) {
 	if (!client) {
 		// Oakhaven: AI adventurers have no client but must see the world

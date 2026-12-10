@@ -130,6 +130,7 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "getGuid", PlayerFunctions::luaPlayerGetGuid);
 	Lua::registerMethod(L, "Player", "isOakhavenBot", PlayerFunctions::luaPlayerIsOakhavenBot);
 	Lua::registerMethod(L, "Player", "botWalkTo", PlayerFunctions::luaPlayerBotWalkTo);
+	Lua::registerMethod(L, "Player", "takeHeardLines", PlayerFunctions::luaPlayerTakeHeardLines);
 	Lua::registerMethod(L, "Player", "getIp", PlayerFunctions::luaPlayerGetIp);
 	Lua::registerMethod(L, "Player", "getAccountId", PlayerFunctions::luaPlayerGetAccountId);
 	Lua::registerMethod(L, "Player", "getLastLoginSaved", PlayerFunctions::luaPlayerGetLastLoginSaved);
@@ -813,6 +814,28 @@ int PlayerFunctions::luaPlayerBotWalkTo(lua_State* L) {
 	}
 	g_game().playerAutoWalk(player->getID(), dirList);
 	Lua::pushBoolean(L, true);
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerTakeHeardLines(lua_State* L) {
+	// player:takeHeardLines()
+	// Oakhaven: what an AI adventurer heard since the last call, oldest first:
+	// { { speaker = name, text = text, type = TALKTYPE_* }, ... }
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player || !player->isOakhavenBot()) {
+		lua_newtable(L);
+		return 1;
+	}
+	const auto lines = player->takeOakhavenHeardLines();
+	lua_createtable(L, static_cast<int>(lines.size()), 0);
+	int index = 0;
+	for (const auto &line : lines) {
+		lua_createtable(L, 0, 3);
+		Lua::setField(L, "speaker", line.speaker);
+		Lua::setField(L, "text", line.text);
+		Lua::setField(L, "type", line.type);
+		lua_rawseti(L, -2, ++index);
+	}
 	return 1;
 }
 

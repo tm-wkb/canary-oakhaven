@@ -573,6 +573,17 @@ public:
 	void setOakhavenBot(bool value) {
 		oakhavenBot = value;
 	}
+	struct OakhavenHeardLine {
+		std::string speaker;
+		std::string text;
+		uint8_t type;
+	};
+	// Oakhaven: lines an AI adventurer heard since the last call (oldest first).
+	std::vector<OakhavenHeardLine> takeOakhavenHeardLines() {
+		std::vector<OakhavenHeardLine> lines(oakhavenHeard.begin(), oakhavenHeard.end());
+		oakhavenHeard.clear();
+		return lines;
+	}
 
 	bool isInGhostMode() const override {
 		return ghostMode;
@@ -1047,6 +1058,8 @@ public:
 	void onRemoveTileItem(const std::shared_ptr<Tile> &tile, const Position &pos, const ItemType &iType, const std::shared_ptr<Item> &item) override;
 
 	void onCreatureAppear(const std::shared_ptr<Creature> &creature, bool isLogin) override;
+	// Oakhaven: AI adventurers keep what they hear (see takeHeardLines).
+	void onCreatureSay(const std::shared_ptr<Creature> &creature, SpeakClasses type, const std::string &text) override;
 	void onRemoveCreature(const std::shared_ptr<Creature> &creature, bool isLogout) override;
 	void onCreatureMove(const std::shared_ptr<Creature> &creature, const std::shared_ptr<Tile> &newTile, const Position &newPos, const std::shared_ptr<Tile> &oldTile, const Position &oldPos, bool teleport) override;
 
@@ -1777,6 +1790,7 @@ private:
 	std::shared_ptr<Player> tradePartner = nullptr;
 	std::shared_ptr<ProtocolGame> client = nullptr;
 	bool oakhavenBot = false; // Oakhaven: see isOakhavenBot()
+	std::deque<OakhavenHeardLine> oakhavenHeard; // Oakhaven: bounded, see onCreatureSay
 	std::shared_ptr<Task> walkTask;
 	std::shared_ptr<Town> town;
 	std::shared_ptr<Vocation> vocation = nullptr;
