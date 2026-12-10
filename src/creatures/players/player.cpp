@@ -2308,6 +2308,14 @@ void Player::removeMagicEffect(const Position &pos, uint16_t type) const {
 void Player::sendPing() {
 	const int64_t timeNow = OTSYS_TIME();
 
+	// Oakhaven: AI adventurers have no client to answer pings. Treat them as
+	// always connected, so they keep their attack target and aren't kicked.
+	if (oakhavenBot) {
+		lastPing = timeNow;
+		lastPong = timeNow;
+		return;
+	}
+
 	bool hasLostConnection = false;
 	if ((timeNow - lastPing) >= 5000) {
 		lastPing = timeNow;
