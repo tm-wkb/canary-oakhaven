@@ -1401,11 +1401,13 @@ std::shared_ptr<KV> Player::kv() const {
 
 void Player::onCreatureSay(const std::shared_ptr<Creature> &creature, SpeakClasses type, const std::string &text) {
 	Creature::onCreatureSay(creature, type, text);
-	// Oakhaven: only AI adventurers listen, only to other players speaking out loud.
+	// Oakhaven: only AI adventurers listen, only to other players speaking out
+	// loud or messaging them privately.
 	if (!oakhavenBot || !creature || creature.get() == this || !creature->getPlayer()) {
 		return;
 	}
-	if (type != TALKTYPE_SAY && type != TALKTYPE_WHISPER && type != TALKTYPE_YELL) {
+	if (type != TALKTYPE_SAY && type != TALKTYPE_WHISPER && type != TALKTYPE_YELL
+	    && type != TALKTYPE_PRIVATE_FROM && type != TALKTYPE_PRIVATE_RED_FROM) {
 		return;
 	}
 	if (oakhavenHeard.size() >= 20) {

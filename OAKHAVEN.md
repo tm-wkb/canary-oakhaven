@@ -25,7 +25,7 @@ rules, talking to the AI brain) is Lua in Oakhaven's datapack.
   ask the AI brain service for decisions without ever pausing the game loop. Bounded: 64 requests
   in flight, 64 KiB responses, 30 s timeout. Workers capture only values and a `shared_ptr` to
   the result store.
-- **`Player:takeHeardLines()`** — what an AI adventurer heard players say nearby since the last call (say, whisper, yell; at most 20 kept), so it can join conversations without players starting every line with its name. Added 2026-12-09 at Tyler's request (AIs should engage when people come near). Players without the bot flag are unaffected.
+- **`Player:takeHeardLines()`** — what an AI adventurer heard players say nearby since the last call (say, whisper, yell, and private messages sent to them; at most 20 kept), so it can join conversations without players starting every line with its name. Added 2026-12-09 at Tyler's request (AIs should engage when people come near). Players without the bot flag are unaffected.
 - Logging an AI adventurer out uses the existing `player:remove()`.
 
 Files: `src/creatures/players/player.{hpp,cpp}`, `src/lua/functions/core/game/game_functions.{hpp,cpp}`,
