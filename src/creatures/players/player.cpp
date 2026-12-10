@@ -1401,7 +1401,9 @@ std::shared_ptr<KV> Player::kv() const {
 
 bool Player::canSee(const Position &pos) {
 	if (!client) {
-		return false;
+		// Oakhaven: AI adventurers have no client but must see the world
+		// around them like any creature, or they drop targets after each step.
+		return oakhavenBot ? Creature::canSee(pos) : false;
 	}
 	return client->canSee(pos);
 }
@@ -2033,7 +2035,7 @@ std::shared_ptr<DepotLocker> Player::getDepotLocker(uint32_t depotId) {
 	}
 
 	// We need to make room for stash on 12+ protocol versions and remove it for 10x.
-	const bool createStash = !client->oldProtocol;
+	const bool createStash = !client || !client->oldProtocol; // Oakhaven: no client for AI adventurers
 
 	auto depotLocker = std::make_shared<DepotLocker>(ITEM_LOCKER, createStash ? 4 : 3);
 	depotLocker->setDepotId(depotId);

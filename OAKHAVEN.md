@@ -18,7 +18,7 @@ rules, talking to the AI brain) is Lua in Oakhaven's datapack.
 - **`Game.createBotPlayer(name)`** — loads an existing character and places it in the world with
   no client attached. Canary already supports that state: it is what happens when a player's
   connection drops while they stay in the game. Login scripts run as for any player.
-- **`Player:isOakhavenBot()`**; such players are exempt from the idle kick (`player.cpp` onThink) and from the ping timeout (`Player::sendPing`), which would otherwise clear their attack target every 5 seconds and log them out after 60.
+- **`Player:isOakhavenBot()`**; such players are exempt from the idle kick (`player.cpp` onThink) and from the ping timeout (`Player::sendPing`), which would otherwise clear their attack target every 5 seconds and log them out after 60. `Player::canSee` uses the normal creature view range for them (it needs a client otherwise), and the depot locker no longer assumes a client.
 - **`Player:botWalkTo(position[, minDist, maxDist, maxSearchDist])`** — path-finds and auto-walks.
 - **`Game.oakhavenHttpPost(url, json[, timeoutMs])` / `Game.oakhavenHttpResult(id)`** — a
   non-blocking HTTP POST on the shared thread pool (`src/server/network/oakhaven/`), so Lua can
