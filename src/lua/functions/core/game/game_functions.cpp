@@ -19,6 +19,9 @@
 #include "game/scheduling/dispatcher.hpp"
 #include "io/io_bosstiary.hpp"
 #include "io/iobestiary.hpp"
+#include "io/functions/iologindata_load_player.hpp"
+#include "io/iologindata.hpp"
+#include "server/network/oakhaven/oakhaven_http.hpp"
 #include "items/item.hpp"
 #include "lua/callbacks/events_callbacks.hpp"
 #include "lua/creature/events.hpp"
@@ -42,6 +45,11 @@ void GameFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Game", "getBestiaryList", GameFunctions::luaGameGetBestiaryList);
 
 	Lua::registerMethod(L, "Game", "getPlayers", GameFunctions::luaGameGetPlayers);
+
+	// Oakhaven: AI adventurers and the AI brain service
+	Lua::registerMethod(L, "Game", "createBotPlayer", GameFunctions::luaGameCreateBotPlayer);
+	Lua::registerMethod(L, "Game", "oakhavenHttpPost", GameFunctions::luaGameOakhavenHttpPost);
+	Lua::registerMethod(L, "Game", "oakhavenHttpResult", GameFunctions::luaGameOakhavenHttpResult);
 	Lua::registerMethod(L, "Game", "loadMap", GameFunctions::luaGameLoadMap);
 	Lua::registerMethod(L, "Game", "loadMapChunk", GameFunctions::luaGameloadMapChunk);
 
@@ -290,6 +298,76 @@ int GameFunctions::luaGameGetPlayers(lua_State* L) {
 		lua_rawseti(L, -2, ++index);
 	}
 	return 1;
+}
+
+int GameFunctions::luaGameCreateBotPlayer(lua_State* L) {
+	// Game.createBotPlayer(name)
+	// Oakhaven: logs an existing character in as an AI adventurer, with no game
+	// client attached (the same state as a player whose connection dropped).
+	// Returns the player, or nil if the character doesn't exist, is already
+	// online, or can't be placed.
+	const std::string name = Lua::getString(L, 1);
+	if (name.empty() || g_game().getPlayerByName(name)) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	const auto player = std::make_shared<Player>(nullptr);
+	player->setName(name);
+	player->setID();
+	if (!IOLoginDataLoad::preLoadPlayer(player, name) || !IOLoginData::loadPlayerById(player, player->getGUID(), false)) {
+		g_logger().warn("[Oakhaven] AI adventurer '{}' could not be loaded", name);
+		lua_pushnil(L);
+		return 1;
+	}
+
+	player->setOakhavenBot(true);
+	const bool placed = g_game().placeCreature(player, player->getLoginPosition())
+		|| g_game().placeCreature(player, player->getTemplePosition(), false, true);
+	if (!placed) {
+		g_logger().warn("[Oakhaven] AI adventurer '{}' could not be placed", name);
+		lua_pushnil(L);
+		return 1;
+	}
+	g_logger().info("[Oakhaven] AI adventurer '{}' logged in", name);
+
+	Lua::pushUserdata<Player>(L, player);
+	Lua::setMetatable(L, -1, "Player");
+	return 1;
+}
+
+int GameFunctions::luaGameOakhavenHttpPost(lua_State* L) {
+	// Game.oakhavenHttpPost(url, jsonBody[, timeoutMs = 15000])
+	// Oakhaven: starts a non-blocking POST. Returns a request id, or nil if refused.
+	const std::string url = Lua::getString(L, 1);
+	const std::string body = Lua::getString(L, 2);
+	const auto timeoutMs = Lua::getNumber<uint32_t>(L, 3, 15000);
+	const uint32_t id = g_oakhavenHttp().post(url, body, timeoutMs);
+	if (id == 0) {
+		lua_pushnil(L);
+	} else {
+		lua_pushnumber(L, id);
+	}
+	return 1;
+}
+
+int GameFunctions::luaGameOakhavenHttpResult(lua_State* L) {
+	// Game.oakhavenHttpResult(id)
+	// Oakhaven: nil = unknown id, false = still running, otherwise status, body
+	// (status 0 means the request failed and body holds the error).
+	const auto id = Lua::getNumber<uint32_t>(L, 1);
+	const auto result = g_oakhavenHttp().take(id);
+	if (!result) {
+		lua_pushnil(L);
+		return 1;
+	}
+	if (!result->done) {
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+	lua_pushnumber(L, static_cast<lua_Number>(result->status));
+	Lua::pushString(L, result->body);
+	return 2;
 }
 
 int GameFunctions::luaGameLoadMap(lua_State* L) {

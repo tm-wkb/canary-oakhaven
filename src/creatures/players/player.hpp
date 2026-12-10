@@ -565,6 +565,15 @@ public:
 		idleTime = 0;
 	}
 
+	// Oakhaven: an AI adventurer, logged in by the server with no game client
+	// (Game.createBotPlayer). Never kicked for being idle.
+	bool isOakhavenBot() const {
+		return oakhavenBot;
+	}
+	void setOakhavenBot(bool value) {
+		oakhavenBot = value;
+	}
+
 	bool isInGhostMode() const override {
 		return ghostMode;
 	}
@@ -1767,6 +1776,7 @@ private:
 	std::shared_ptr<Party> m_party = nullptr;
 	std::shared_ptr<Player> tradePartner = nullptr;
 	std::shared_ptr<ProtocolGame> client = nullptr;
+	bool oakhavenBot = false; // Oakhaven: see isOakhavenBot()
 	std::shared_ptr<Task> walkTask;
 	std::shared_ptr<Town> town;
 	std::shared_ptr<Vocation> vocation = nullptr;

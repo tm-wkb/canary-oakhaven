@@ -24,6 +24,11 @@ private:
 	static int luaGameGetBestiaryList(lua_State* L);
 
 	static int luaGameGetPlayers(lua_State* L);
+
+	// Oakhaven: AI adventurers and the AI brain service
+	static int luaGameCreateBotPlayer(lua_State* L);
+	static int luaGameOakhavenHttpPost(lua_State* L);
+	static int luaGameOakhavenHttpResult(lua_State* L);
 	static int luaGameLoadMap(lua_State* L);
 	static int luaGameloadMapChunk(lua_State* L);
 

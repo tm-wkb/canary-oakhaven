@@ -33,6 +33,9 @@ class PlayerFunctions {
 	static int luaPlayerIsPlayer(lua_State* L);
 
 	static int luaPlayerGetGuid(lua_State* L);
+	// Oakhaven: AI adventurers
+	static int luaPlayerIsOakhavenBot(lua_State* L);
+	static int luaPlayerBotWalkTo(lua_State* L);
 	static int luaPlayerGetIp(lua_State* L);
 	static int luaPlayerGetAccountId(lua_State* L);
 	static int luaPlayerGetLastLoginSaved(lua_State* L);

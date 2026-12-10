@@ -128,6 +128,8 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "isPlayer", PlayerFunctions::luaPlayerIsPlayer);
 
 	Lua::registerMethod(L, "Player", "getGuid", PlayerFunctions::luaPlayerGetGuid);
+	Lua::registerMethod(L, "Player", "isOakhavenBot", PlayerFunctions::luaPlayerIsOakhavenBot);
+	Lua::registerMethod(L, "Player", "botWalkTo", PlayerFunctions::luaPlayerBotWalkTo);
 	Lua::registerMethod(L, "Player", "getIp", PlayerFunctions::luaPlayerGetIp);
 	Lua::registerMethod(L, "Player", "getAccountId", PlayerFunctions::luaPlayerGetAccountId);
 	Lua::registerMethod(L, "Player", "getLastLoginSaved", PlayerFunctions::luaPlayerGetLastLoginSaved);
@@ -780,6 +782,37 @@ int PlayerFunctions::luaPlayerGetGuid(lua_State* L) {
 	} else {
 		lua_pushnil(L);
 	}
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerIsOakhavenBot(lua_State* L) {
+	// player:isOakhavenBot()
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	Lua::pushBoolean(L, player && player->isOakhavenBot());
+	return 1;
+}
+
+int PlayerFunctions::luaPlayerBotWalkTo(lua_State* L) {
+	// player:botWalkTo(position[, minDistance = 0[, maxDistance = 0[, maxSearchDist = 30]]])
+	// Oakhaven: walks an AI adventurer toward a position along a found path.
+	// Returns true if a path was found and the walk started.
+	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
+	if (!player || !player->isOakhavenBot()) {
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+	const Position target = Lua::getPosition(L, 2);
+	const auto minDist = Lua::getNumber<int32_t>(L, 3, 0);
+	const auto maxDist = Lua::getNumber<int32_t>(L, 4, 0);
+	const auto maxSearch = std::clamp<int32_t>(Lua::getNumber<int32_t>(L, 5, 30), 1, 100);
+
+	std::vector<Direction> dirList;
+	if (!player->getPathTo(target, dirList, minDist, maxDist, true, false, maxSearch) || dirList.empty()) {
+		Lua::pushBoolean(L, false);
+		return 1;
+	}
+	g_game().playerAutoWalk(player->getID(), dirList);
+	Lua::pushBoolean(L, true);
 	return 1;
 }
 
