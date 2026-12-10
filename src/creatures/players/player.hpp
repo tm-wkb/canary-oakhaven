@@ -577,6 +577,7 @@ public:
 		std::string speaker;
 		std::string text;
 		uint8_t type;
+		uint16_t channel = 0xFFFF; // CHANNEL_PARTY / CHANNEL_GUILD for chat channels, 0xFFFF otherwise
 	};
 	// Oakhaven: lines an AI adventurer heard since the last call (oldest first).
 	std::vector<OakhavenHeardLine> takeOakhavenHeardLines() {
@@ -1790,7 +1791,7 @@ private:
 	std::shared_ptr<Player> tradePartner = nullptr;
 	std::shared_ptr<ProtocolGame> client = nullptr;
 	bool oakhavenBot = false; // Oakhaven: see isOakhavenBot()
-	std::deque<OakhavenHeardLine> oakhavenHeard; // Oakhaven: bounded, see onCreatureSay
+	mutable std::deque<OakhavenHeardLine> oakhavenHeard; // Oakhaven: bounded, see onCreatureSay and sendToChannel
 	std::shared_ptr<Task> walkTask;
 	std::shared_ptr<Town> town;
 	std::shared_ptr<Vocation> vocation = nullptr;

@@ -820,7 +820,7 @@ int PlayerFunctions::luaPlayerBotWalkTo(lua_State* L) {
 int PlayerFunctions::luaPlayerTakeHeardLines(lua_State* L) {
 	// player:takeHeardLines()
 	// Oakhaven: what an AI adventurer heard since the last call, oldest first:
-	// { { speaker = name, text = text, type = TALKTYPE_* }, ... }
+	// { { speaker = name, text = text, type = TALKTYPE_*, channel = CHANNEL_PARTY/CHANNEL_GUILD or nil }, ... }
 	const auto &player = Lua::getUserdataShared<Player>(L, 1, "Player");
 	if (!player || !player->isOakhavenBot()) {
 		lua_newtable(L);
@@ -830,10 +830,13 @@ int PlayerFunctions::luaPlayerTakeHeardLines(lua_State* L) {
 	lua_createtable(L, static_cast<int>(lines.size()), 0);
 	int index = 0;
 	for (const auto &line : lines) {
-		lua_createtable(L, 0, 3);
+		lua_createtable(L, 0, 4);
 		Lua::setField(L, "speaker", line.speaker);
 		Lua::setField(L, "text", line.text);
 		Lua::setField(L, "type", line.type);
+		if (line.channel != 0xFFFF) {
+			Lua::setField(L, "channel", line.channel);
+		}
 		lua_rawseti(L, -2, ++index);
 	}
 	return 1;

@@ -2423,7 +2423,20 @@ void Player::sendTextWindow(const std::shared_ptr<Item> &item, uint16_t maxlen, 
 void Player::sendToChannel(const std::shared_ptr<Creature> &creature, SpeakClasses type, const std::string &text, uint16_t channelId) const {
 	if (client) {
 		client->sendToChannel(creature, type, text, channelId);
+		return;
 	}
+	// Oakhaven: an AI adventurer has no client to show party or guild chat, so
+	// it keeps those lines with what it heard (see takeHeardLines).
+	if (!oakhavenBot || !creature || creature.get() == this || !creature->getPlayer()) {
+		return;
+	}
+	if (channelId != CHANNEL_PARTY && channelId != CHANNEL_GUILD) {
+		return;
+	}
+	if (oakhavenHeard.size() >= 20) {
+		oakhavenHeard.pop_front();
+	}
+	oakhavenHeard.push_back({ creature->getName(), text.substr(0, 255), static_cast<uint8_t>(type), channelId });
 }
 
 void Player::sendShop(const std::shared_ptr<Npc> &npc) const {
