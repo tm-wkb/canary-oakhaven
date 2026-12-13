@@ -28,6 +28,8 @@ The global Git, commit, PR, C++ header, exception, and documentation policies ap
 
 ## Canary build discipline
 
+- Clientless bot sessions must record the login timestamp after Lua accepts the login and report failure if a placement callback removes the player. Unknown login timestamps must not add elapsed online time. Validate rejected, first and repeated native logins plus persisted timestamps and online time.
+
 - Before an authorized local build, read `docs/building/local-validation.md`; its maintained entry-point, environment, preset, cache, and MSVC Ninja workflow is mandatory.
 - C++ source/header additions, removals, and renames must update every maintained entry: the relevant CMake list, server `vcproj/canary.vcxproj`, and test CMake list when applicable.
 
