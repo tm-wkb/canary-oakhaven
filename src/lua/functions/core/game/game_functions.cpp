@@ -324,8 +324,8 @@ int GameFunctions::luaGameCreateBotPlayer(lua_State* L) {
 	player->setOakhavenBot(true);
 	const bool placed = g_game().placeCreature(player, player->getLoginPosition())
 		|| g_game().placeCreature(player, player->getTemplePosition(), false, true);
-	if (!placed) {
-		g_logger().warn("[Oakhaven] AI adventurer '{}' could not be placed", name);
+	if (!placed || player->isRemoved()) {
+		g_logger().warn("[Oakhaven] AI adventurer '{}' could not be placed or its login was rejected", name);
 		lua_pushnil(L);
 		return 1;
 	}
