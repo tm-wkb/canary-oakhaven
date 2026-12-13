@@ -355,10 +355,11 @@ bool IOLoginDataSave::savePlayerFirst(const std::shared_ptr<Player> &player) {
 	appendColumn("`xpboost_stamina` = {}", player->getXpBoostTime());
 	appendColumn("`quickloot_fallback` = {}", player->quickLootFallbackToMainContainer ? 1 : 0);
 
-	if (!player->isOffline()) {
+	if (!player->isOffline() && player->lastLoginSaved > 0) {
 		auto now = std::chrono::system_clock::now();
 		auto lastLoginSaved = std::chrono::system_clock::from_time_t(player->lastLoginSaved);
-		appendColumn("`onlinetime` = `onlinetime` + {}", std::chrono::duration_cast<std::chrono::seconds>(now - lastLoginSaved).count());
+		const auto elapsed = std::max<int64_t>(0, std::chrono::duration_cast<std::chrono::seconds>(now - lastLoginSaved).count());
+		appendColumn("`onlinetime` = `onlinetime` + {}", elapsed);
 	}
 
 	for (int i = 1; i <= 8; i++) {
