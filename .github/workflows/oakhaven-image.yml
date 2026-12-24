@@ -12,7 +12,7 @@ name: Oakhaven image
 
 on:
   push:
-    branches: ["oakhaven/**"]
+    branches: ["oakhaven/**", "codex/ai-login-fix"]
   workflow_dispatch:
 
 permissions:

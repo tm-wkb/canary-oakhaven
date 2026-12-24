@@ -6578,6 +6578,15 @@ void Player::onPlacedCreature() {
 	// scripting event - onLogin
 	if (!g_creatureEvents().playerLogin(static_self_cast<Player>())) {
 		removePlayer(true);
+		return;
+	}
+
+	// Bot sessions have no ProtocolGame::login to record a successful login.
+	// Keep the previous timestamp visible to first-login Lua callbacks, then
+	// begin this session before any periodic save or logout can persist it.
+	if (isOakhavenBot()) {
+		lastLoginSaved = std::max<time_t>(time(nullptr), lastLoginSaved + 1);
+		loginProtectionTime = OTSYS_TIME() + g_configManager().getNumber(LOGIN_PROTECTION_TIME);
 	}
 
 	this->onChangeZone(this->getZoneType());
